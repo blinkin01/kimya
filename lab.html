@@ -2041,12 +2041,16 @@ var Der = {
     this.stand(ctx, this.bx);
     // musluk borusu (kolu ayrıca çizilir)
     var py = Y(4.2), pw = s * 1.3;
-    var g3 = ctx.createLinearGradient(0, py - pw / 2, 0, py + pw / 2);
-    g3.addColorStop(0, '#7E8A96'); g3.addColorStop(0.4, '#E3E8ED'); g3.addColorStop(1, '#6B7682');
-    ctx.fillStyle = g3; ctx.fillRect(0, py - pw / 2, X(this.bx + 0.65), pw);
-    var g4 = ctx.createLinearGradient(X(this.bx - 0.65), 0, X(this.bx + 0.65), 0);
-    g4.addColorStop(0, '#6B7682'); g4.addColorStop(0.5, '#E8EDF1'); g4.addColorStop(1, '#6B7682');
-    ctx.fillStyle = g4; ctx.fillRect(X(this.bx - 0.65), py, s * 1.3, Y(7.3) - py);
+    // boru: yatay kısım yumuşak bir dirsekle aşağı kıvrılır (katmanlı çizgilerle silindir görünümü)
+    var ex = X(this.bx), rr = s * 1.9, ey = Y(7.3);
+    var pipe = function () { ctx.beginPath(); ctx.moveTo(-2, py); ctx.lineTo(ex - rr, py); ctx.arcTo(ex, py, ex, py + rr, rr); ctx.lineTo(ex, ey); };
+    ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+    pipe(); ctx.strokeStyle = '#6B7682'; ctx.lineWidth = pw; ctx.stroke();
+    pipe(); ctx.strokeStyle = '#A9B4BF'; ctx.lineWidth = pw * 0.74; ctx.stroke();
+    pipe(); ctx.strokeStyle = '#D3DAE1'; ctx.lineWidth = pw * 0.46; ctx.stroke();
+    ctx.save(); ctx.translate(-pw * 0.12, -pw * 0.12);
+    pipe(); ctx.strokeStyle = 'rgba(248,250,252,0.9)'; ctx.lineWidth = pw * 0.18; ctx.stroke();
+    ctx.restore();
     ctx.fillStyle = '#56616C'; ctx.fillRect(X(this.bx - 0.8), Y(7.0), s * 1.6, s * 0.45);
     ctx.fillStyle = '#8C96A0'; ctx.fillRect(X(this.bx - 8.3), Y(2.4), s * 0.6, py - Y(2.4));
   },

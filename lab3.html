@@ -81,7 +81,12 @@
       overflow: hidden;
       background: #ffffff;
       box-shadow: var(--shadow-stage);
-      cursor: pointer;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .stage.is-dragging {
+      cursor: grabbing;
     }
 
     .stage.is-laser {
@@ -666,7 +671,7 @@
         <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
       </button>
 
-      <div class="stage" id="stage" title="Sonraki görsel için tıklayın">
+      <div class="stage" id="stage">
         <canvas class="laser-canvas" id="laserCanvas"></canvas>
         <div class="laser-dot" id="laserDot"></div>
       </div>
@@ -730,8 +735,8 @@
   </nav>
 
   <div class="help-popover" id="helpPopover">
-    <div class="help-row"><span>Sonraki görsel</span><span><kbd>→</kbd> <kbd>Boşluk</kbd> <kbd>Tıkla</kbd></span></div>
-    <div class="help-row"><span>Önceki görsel</span><span><kbd>←</kbd> <kbd>Backspace</kbd></span></div>
+    <div class="help-row"><span>Sonraki görsel</span><span><kbd>→</kbd> <kbd>Boşluk</kbd> <kbd>Sola kaydır</kbd></span></div>
+    <div class="help-row"><span>Önceki görsel</span><span><kbd>←</kbd> <kbd>Sağa kaydır</kbd></span></div>
     <div class="help-row"><span>İlk / Son görsel</span><span><kbd>Home</kbd> / <kbd>End</kbd></span></div>
     <div class="help-row"><span>Tüm görseller</span><span><kbd>G</kbd></span></div>
     <div class="help-row"><span>Lazer işaretçi</span><span><kbd>L</kbd></span></div>
@@ -824,7 +829,7 @@
       stage.classList.toggle('is-laser', laserActive);
       laserCanvas.classList.toggle('is-active', laserActive);
       btnLaser.classList.toggle('is-laser-active', laserActive);
-      stage.title = laserActive ? 'Lazer ile çizmek için basılı tutup sürükleyin (L ile kapatın)' : 'Sonraki görsel için tıklayın';
+      stage.title = laserActive ? 'Lazer ile çizmek için basılı tutup sürükleyin (L ile kapatın)' : '';
       if (!laserActive) {
         laserDot.classList.remove('is-visible');
         laserDrawing = false;
@@ -1076,8 +1081,6 @@
 
     stage.addEventListener('click', () => {
       helpPopover.classList.remove('is-open');
-      if (laserActive) return;
-      next();
     });
 
     btnLaser.addEventListener('click', () => {
@@ -1254,25 +1257,72 @@
       }
     });
 
-    let touchStartX = null;
-    let touchStartY = null;
-    stage.addEventListener('touchstart', (e) => {
-      if (laserActive) return;
-      if (e.touches.length === 1) {
-        touchStartX = e.touches[0].clientX;
-        touchStartY = e.touches[0].clientY;
+    // Unified Pointer drag-to-swipe (works with mouse, touch, and smartboard pen; plain click/tap does nothing)
+    let dragPointerId = null;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let isDragging = false;
+
+    function resetDragVisual() {
+      const activeSlide = stage.querySelector('.slide.is-active');
+      if (activeSlide) {
+        activeSlide.style.transition = '';
+        activeSlide.style.transform = '';
       }
-    }, { passive: true });
-    stage.addEventListener('touchend', (e) => {
-      if (laserActive || touchStartX === null) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      touchStartX = null;
-      touchStartY = null;
-      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      stage.classList.remove('is-dragging');
+      if (dragPointerId !== null) {
+        try {
+          if (stage.hasPointerCapture?.(dragPointerId)) {
+            stage.releasePointerCapture(dragPointerId);
+          }
+        } catch (_) {}
+      }
+      dragPointerId = null;
+      isDragging = false;
+    }
+
+    stage.addEventListener('dragstart', (e) => e.preventDefault());
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (laserActive || e.button > 0 || dragPointerId !== null) return;
+      dragPointerId = e.pointerId;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      isDragging = false;
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+      if (laserActive || e.pointerId !== dragPointerId) return;
+      const dx = e.clientX - dragStartX;
+      const dy = e.clientY - dragStartY;
+
+      if (!isDragging && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        isDragging = true;
+        stage.classList.add('is-dragging');
+        try { stage.setPointerCapture?.(e.pointerId); } catch (_) {}
+      }
+      if (isDragging) {
+        const activeSlide = stage.querySelector('.slide.is-active');
+        if (activeSlide) {
+          activeSlide.style.transition = 'none';
+          activeSlide.style.transform = `translateX(${dx * 0.25}px)`;
+        }
+      }
+    });
+
+    function finishDragSwipe(e) {
+      if (e.pointerId !== dragPointerId) return;
+      const dx = e.clientX - dragStartX;
+      const dy = e.clientY - dragStartY;
+      const shouldSwitch = !laserActive && isDragging && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.25;
+      resetDragVisual();
+      if (shouldSwitch) {
         dx < 0 ? next() : prev();
       }
-    }, { passive: true });
+    }
+
+    stage.addEventListener('pointerup', finishDragSwipe);
+    stage.addEventListener('pointercancel', resetDragVisual);
 
     buildSlides();
     resizeLaserCanvas();

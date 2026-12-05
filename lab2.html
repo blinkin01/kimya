@@ -290,7 +290,7 @@ tr.out{animation:rowOut .32s ease forwards}
   <div class="sp"></div>
   <div class="tg">
     <button id="bNames" class="on" title="Kavram adlarını göster / gizle"><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span class="t">Adlar</span></button>
-    <button id="bAns" class="on" title="Tahmin sorarken cevapları gizleyin"><svg viewBox="0 0 24 24" id="icAns"></svg><span class="t">Cevaplar</span></button>
+    <button id="bAns" title="Tahmin sorarken cevapları gizleyin"><svg viewBox="0 0 24 24" id="icAns"></svg><span class="t">Cevaplar</span></button>
     <button id="bSnd" class="on" title="Ses"><svg viewBox="0 0 24 24" id="icSnd"></svg><span class="t">Ses</span></button>
     <button id="bInk" title="Çizim araçları (C)"><svg viewBox="0 0 24 24"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span class="t">Çizim</span></button>
     <button id="bFull" title="Tam ekran"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span class="t">Tam ekran</span></button>
@@ -393,7 +393,7 @@ function spSet(s,v){s.x=s.t=v;s.v=0;}
 var HC={};function rgbOf(h){var r=HC[h];if(!r){var s=h.replace('#','');r=HC[h]=[parseInt(s.substr(0,2),16),parseInt(s.substr(2,2),16),parseInt(s.substr(4,2),16)];}return r;}
 function mixHex(a,b,t){var A=rgbOf(a),B=rgbOf(b);t=clamp(t,0,1);return 'rgb('+Math.round(A[0]+(B[0]-A[0])*t)+','+Math.round(A[1]+(B[1]-A[1])*t)+','+Math.round(A[2]+(B[2]-A[2])*t)+')';}
 var RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-var S={tab:'lab',from:'air',med:'su',theta:40,names:true,ans:true,muted:false,prot:true,touched:false};
+var S={tab:'lab',from:'air',med:'su',theta:40,names:true,ans:false,muted:false,prot:true,touched:false};
 
 /* ================= SES (Web Audio, dosya yok) ================= */
 var AC=null,master=null,noiseBuf=null;
@@ -575,7 +575,7 @@ function band(B,msg,y,acc,T){var maxW=W-48,k=msg+'|'+maxW;if(B.ck!==k){B.ck=k;B.
 var MED={su:{n:1.33,Ad:'Su',acc:'suya',abl:'Sudan',loc:'suda'},cam:{n:1.5,Ad:'Cam',acc:'cama',abl:'Camdan',loc:'camda'}};
 var TP=.12;
 var LB={th:SP(40,11),n:SP(1.33,7),nNext:null,nAt:0,on:true,tOn:0,tOff:-1e9,ghosts:[],sweep:null,
-  protA:SP(1,14),namesA:SP(1,14),refA:SP(1,16),hintA:SP(1,10),tReveal:-1e9,lastTick:8,band:mkBand(),medOld:'su',medT0:-1e9,flash:-1e9};
+  protA:SP(1,14),namesA:SP(1,14),refA:SP(0,16),hintA:SP(1,10),tReveal:-1e9,lastTick:8,band:mkBand(),medOld:'su',medT0:-1e9,flash:-1e9};
 function n1(){return S.from==='air'?1:MED[S.med].n;}
 function n2(){return S.from==='air'?MED[S.med].n:1;}
 function maxTheta(){return S.from==='air'?80:Math.floor(deg(Math.asin(1/MED[S.med].n)))-4;}
